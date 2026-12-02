@@ -227,6 +227,8 @@ erDiagram
   }
 ```
 
+![ER-діаграма S-Rent](er-diagram.png)
+
 ---
 
 ## 5. Обмеження до системи
