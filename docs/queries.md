@@ -175,7 +175,7 @@ from scooters s
 join parking_zones z on z.parking_zone_id = s.parking_zone_id
 where s.parking_zone_id = :parking_zone_id
   and s.scooter_status = 'available'
-order by s.battery_level desc, s.scooter_id
+order by s.battery_level desc,s.scooter_id
 limit :limit offset :offset;
 ```
 
@@ -261,7 +261,7 @@ with user_rides as (
   from users u
   left join rentals r on r.user_id = u.user_id
   where u.deleted_at is null
-  group by u.user_id, u.first_name, u.last_name
+  group by u.user_id,u.first_name,u.last_name
 )
 select
   user_id,
@@ -270,7 +270,7 @@ select
   rides,
   dense_rank() over (order by rides desc) as rank
 from user_rides
-order by rank, last_name, first_name
+order by rank,last_name,first_name
 limit :limit offset :offset;
 ```
 
@@ -288,12 +288,12 @@ limit :limit offset :offset;
 |---:|---|---|---:|---:|
 | 1 | Олена | Коваленко | 8 | 1 |
 | 2 | Андрій | Шевченко | 8 | 1 |
-| 3 | Марія | Бондаренко | 6 | 3 |
+| 3 | Марія | Бондаренко | 6 | 2 |
+| 4 | Дмитро | Ткаченко | 4 | 3 |
 | 5 | Ірина | Кравченко | 3 | 4 |
-| 4 | Дмитро | Ткаченко | 3 | 4 |
 | 6 | Олександр | Мельник | 1 | 5 |
 | 7 | Наталія | Олійник | 1 | 5 |
-| 9 | Юлія | Поліщук | 0 | 6 |
 | 10 | Максим | Бойко | 0 | 6 |
+| 9 | Юлія | Поліщук | 0 | 6 |
 
-У рейтингу Сергія Шевчука немає, бо його акаунт м'яко видалений. Активні поїздки двох користувачів враховані у підрахунку.
+У рейтингу Сергія Шевчука немає, бо його акаунт м'яко видалений. Активні поїздки (по одній у Коваленко й Ткаченка) враховані у підрахунку.
