@@ -154,3 +154,146 @@ order by month,revenue desc;
 | вул. Хрещатик, 22 | 2026-12 | 2 | 273.00 | 136.50 |
 
 **Висновки:** Хрещатик щомісяця дає найбільший дохід, і він зростає: 461 → 738 → 971 грн за вересень–листопад. Грудень неповний (лише перші дні). Три групи з доходом менше 150 грн відкинуто через `having`.
+
+---
+
+## Запит 4: Вільні самокати в зоні (простий)
+
+**Автор:** Кирило
+
+**Бізнес-питання:** які самокати зараз доступні для оренди у вибраній паркувальній зоні?
+
+**SQL-запит:**
+
+```sql
+select
+  s.scooter_id,
+  s.serial_number,
+  s.battery_level,
+  z.address
+from scooters s
+join parking_zones z on z.parking_zone_id = s.parking_zone_id
+where s.parking_zone_id = :parking_zone_id
+  and s.scooter_status = 'available'
+order by s.battery_level desc, s.scooter_id
+limit :limit offset :offset;
+```
+
+**Пояснення:**
+
+- `parking_zone_id = :parking_zone_id` залишає самокати лише з вибраної зони.
+- `scooter_status = 'available'` відкидає самокати в оренді, на обслуговуванні або списані.
+- `join parking_zones` потрібен, щоб повернути адресу зони разом із самокатом.
+- Спочатку показуються самокати з більшим зарядом батареї. `limit` і `offset` дають змогу переглядати результат сторінками.
+- Індекс `scooters_zone_idx` прискорює пошук за `parking_zone_id`.
+
+**Приклад виводу** (`:parking_zone_id = 4`, `:limit = 10`, `:offset = 0`):
+
+| scooter_id | serial_number | battery_level | address |
+|---:|---|---:|---|
+| 4 | SR-0004 | 87 | Поштова площа, 2 |
+| 8 | SR-0008 | 73 | Поштова площа, 2 |
+
+---
+
+## Запит 5: Історія поїздок користувача (простий)
+
+**Автор:** Кирило
+
+**Бізнес-питання:** які поїздки здійснив користувач за вибраний період і скільки коштувала кожна завершена поїздка?
+
+**SQL-запит:**
+
+```sql
+select
+  r.rental_id,
+  r.start_time,
+  r.end_time,
+  r.start_zone_id,
+  r.end_zone_id,
+  s.serial_number,
+  p.amount as charge
+from rentals r
+join scooters s on s.scooter_id = r.scooter_id
+left join payments p
+  on p.rental_id = r.rental_id
+  and p.payment_type = 'rental_charge'
+where r.user_id = :user_id
+  and r.start_time >= :date_from
+  and r.start_time < :date_to
+order by r.start_time desc
+limit :limit offset :offset;
+```
+
+**Пояснення:**
+
+- `rentals` зберігає користувача, час і зони поїздки, а `scooters` додає серійний номер самоката.
+- Період фільтрується за часом початку поїздки: від `:date_from` включно до `:date_to` не включно.
+- `left join payments` залишає у видачі активні поїздки, для яких списання ще не створене. Для них `end_time`, `end_zone_id` і `charge` будуть порожніми.
+- Індекс `rentals_user_start_idx (user_id, start_time)` підходить для пошуку історії одного користувача за періодом.
+
+**Приклад виводу** (`:user_id = 1`, `:date_from = '2026-11-01'`, `:date_to = '2026-12-01'`, `:limit = 10`, `:offset = 0`):
+
+| rental_id | start_time | end_time | start_zone_id | end_zone_id | serial_number | charge |
+|---:|---|---|---:|---:|---|---:|
+| 27 | 2026-11-29 18:00:00+00 | 2026-11-29 18:36:00+00 | 1 | 2 | SR-0002 | 177.00 |
+| 26 | 2026-11-27 06:00:00+00 | 2026-11-27 06:23:00+00 | 3 | 3 | SR-0009 | 118.50 |
+| 18 | 2026-11-07 06:00:00+00 | 2026-11-07 06:39:00+00 | 1 | 3 | SR-0005 | 190.50 |
+| 16 | 2026-11-02 06:00:00+00 | 2026-11-02 06:13:00+00 | 1 | 1 | SR-0009 | 73.50 |
+
+---
+
+## Запит 6: Рейтинг користувачів за кількістю поїздок (аналітичний)
+
+**Автор:** Кирило
+
+**Бізнес-питання:** хто з активних користувачів здійснив найбільше поїздок?
+
+**SQL-запит:**
+
+```sql
+with user_rides as (
+  select
+    u.user_id,
+    u.first_name,
+    u.last_name,
+    count(r.rental_id) as rides
+  from users u
+  left join rentals r on r.user_id = u.user_id
+  where u.deleted_at is null
+  group by u.user_id, u.first_name, u.last_name
+)
+select
+  user_id,
+  first_name,
+  last_name,
+  rides,
+  dense_rank() over (order by rides desc) as rank
+from user_rides
+order by rank, last_name, first_name
+limit :limit offset :offset;
+```
+
+**Пояснення:**
+
+- `left join` залишає в рейтингу й активних користувачів без поїздок: для них кількість дорівнює нулю.
+- `deleted_at is null` виключає деактивовані акаунти.
+- CTE `user_rides` підраховує поїздки кожного користувача. Активні поїздки теж рахуються: вони вже є записами в `rentals`.
+- `dense_rank()` присвоює однакове місце користувачам з однаковою кількістю поїздок; наступне місце не пропускається. Наприклад, після двох користувачів на першому місці йдуть користувачі на другому.
+- Сортування за прізвищем та ім'ям стабільно впорядковує користувачів з однаковим рейтингом. `limit` і `offset` застосовують пагінацію після ранжування.
+
+**Приклад виводу** (`:limit = 10`, `:offset = 0`):
+
+| user_id | first_name | last_name | rides | rank |
+|---:|---|---|---:|---:|
+| 1 | Олена | Коваленко | 8 | 1 |
+| 2 | Андрій | Шевченко | 8 | 1 |
+| 3 | Марія | Бондаренко | 6 | 3 |
+| 5 | Ірина | Кравченко | 3 | 4 |
+| 4 | Дмитро | Ткаченко | 3 | 4 |
+| 6 | Олександр | Мельник | 1 | 5 |
+| 7 | Наталія | Олійник | 1 | 5 |
+| 9 | Юлія | Поліщук | 0 | 6 |
+| 10 | Максим | Бойко | 0 | 6 |
+
+У рейтингу Сергія Шевчука немає, бо його акаунт м'яко видалений. Активні поїздки двох користувачів враховані у підрахунку.
