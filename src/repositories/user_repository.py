@@ -1,6 +1,6 @@
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, update
 
-from src.tables import users, wallets
+from src.tables import payments, users, wallets
 
 
 def email_exists(conn, email):
@@ -19,4 +19,33 @@ def create_user(conn, first_name, last_name, email, phone):
 
 def create_wallet(conn, user_id):
     query = insert(wallets).values(user_id=user_id).returning(wallets)
+    return conn.execute(query).mappings().one()
+
+
+def get_user(conn, user_id):
+    query = select(users).where(users.c.user_id == user_id)
+    return conn.execute(query).mappings().first()
+
+
+def get_wallet_for_update(conn, user_id):
+    query = select(wallets).where(wallets.c.user_id == user_id).with_for_update()
+    return conn.execute(query).mappings().one()
+
+
+def add_to_balance(conn, wallet_id, amount):
+    query = (
+        update(wallets)
+        .where(wallets.c.wallet_id == wallet_id)
+        .values(balance=wallets.c.balance + amount)
+        .returning(wallets.c.balance)
+    )
+    return conn.execute(query).scalar_one()
+
+
+def create_top_up(conn, wallet_id, amount):
+    query = (
+        insert(payments)
+        .values(wallet_id=wallet_id, payment_type="top_up", amount=amount)
+        .returning(payments)
+    )
     return conn.execute(query).mappings().one()

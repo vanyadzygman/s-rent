@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
@@ -13,6 +15,15 @@ class RegisterUserRequest(BaseModel):
     phone: str = Field(max_length=16)
 
 
+class TopUpRequest(BaseModel):
+    amount: Decimal = Field(gt=0, le=100000, decimal_places=2)
+
+
 @router.post("", status_code=201)
 def register_user(data: RegisterUserRequest):
     return user_service.register_user(data.first_name, data.last_name, data.email, data.phone)
+
+
+@router.post("/{user_id}/top-up")
+def top_up_wallet(user_id: int, data: TopUpRequest):
+    return user_service.top_up_wallet(user_id, data.amount)

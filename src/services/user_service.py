@@ -1,5 +1,5 @@
 from src.db import engine
-from src.errors import AppError, ConflictError
+from src.errors import AppError, ConflictError, NotFoundError
 from src.repositories import user_repository
 
 
@@ -27,3 +27,18 @@ def register_user(first_name, last_name, email, phone):
         wallet = user_repository.create_wallet(conn, user["user_id"])
 
     return {"user": dict(user), "wallet": dict(wallet)}
+
+
+def top_up_wallet(user_id, amount):
+    with engine.begin() as conn:
+        user = user_repository.get_user(conn, user_id)
+        if user is None:
+            raise NotFoundError("Користувача не знайдено")
+        if user["deleted_at"] is not None:
+            raise ConflictError("Користувача видалено")
+
+        wallet = user_repository.get_wallet_for_update(conn, user_id)
+        balance = user_repository.add_to_balance(conn, wallet["wallet_id"], amount)
+        payment = user_repository.create_top_up(conn, wallet["wallet_id"], amount)
+
+    return {"balance": balance, "payment": dict(payment)}
