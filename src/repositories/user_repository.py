@@ -1,6 +1,6 @@
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
 
-from src.tables import payments, users, wallets
+from src.tables import payments, rentals, users, wallets
 
 
 def email_exists(conn, email):
@@ -49,3 +49,20 @@ def create_top_up(conn, wallet_id, amount):
         .returning(payments)
     )
     return conn.execute(query).mappings().one()
+
+
+def has_active_rental(conn, user_id):
+    query = select(rentals.c.rental_id).where(
+        rentals.c.user_id == user_id,
+        rentals.c.end_time.is_(None),
+    )
+    return conn.execute(query).first() is not None
+
+
+def soft_delete(conn, user_id):
+    query = (
+        update(users)
+        .where(users.c.user_id == user_id)
+        .values(deleted_at=func.now(), updated_at=func.now())
+    )
+    conn.execute(query)

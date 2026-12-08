@@ -42,3 +42,16 @@ def top_up_wallet(user_id, amount):
         payment = user_repository.create_top_up(conn, wallet["wallet_id"], amount)
 
     return {"balance": balance, "payment": dict(payment)}
+
+
+def delete_user(user_id):
+    with engine.begin() as conn:
+        user = user_repository.get_user(conn, user_id)
+        if user is None:
+            raise NotFoundError("Користувача не знайдено")
+        if user["deleted_at"] is not None:
+            raise ConflictError("Користувача вже видалено")
+        if user_repository.has_active_rental(conn, user_id):
+            raise ConflictError("У користувача є активна поїздка")
+
+        user_repository.soft_delete(conn, user_id)

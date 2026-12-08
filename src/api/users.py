@@ -27,3 +27,8 @@ def register_user(data: RegisterUserRequest):
 @router.post("/{user_id}/top-up")
 def top_up_wallet(user_id: int, data: TopUpRequest):
     return user_service.top_up_wallet(user_id, data.amount)
+
+
+@router.delete("/{user_id}", status_code=204)
+def delete_user(user_id: int):
+    user_service.delete_user(user_id)
