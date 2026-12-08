@@ -1,4 +1,7 @@
-from sqlalchemy import column, table
+from sqlalchemy import Enum, column, table
+
+scooter_status = Enum("available", "rented", "maintenance", "decommissioned", name="scooter_status")
+payment_type = Enum("top_up", "rental_charge", name="payment_type")
 
 users = table(
     "users",
@@ -41,7 +44,7 @@ scooters = table(
     column("parking_zone_id"),
     column("serial_number"),
     column("battery_level"),
-    column("scooter_status"),
+    column("scooter_status", scooter_status),
 )
 
 rentals = table(
@@ -61,7 +64,7 @@ payments = table(
     column("payment_id"),
     column("wallet_id"),
     column("rental_id"),
-    column("payment_type"),
+    column("payment_type", payment_type),
     column("amount"),
     column("created_at"),
 )
