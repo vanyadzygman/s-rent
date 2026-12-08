@@ -1,0 +1,18 @@
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
+
+from src.services import user_service
+
+router = APIRouter(prefix="/users", tags=["users"])
+
+
+class RegisterUserRequest(BaseModel):
+    first_name: str = Field(min_length=1, max_length=64)
+    last_name: str = Field(min_length=1, max_length=64)
+    email: str = Field(max_length=255)
+    phone: str = Field(max_length=16)
+
+
+@router.post("", status_code=201)
+def register_user(data: RegisterUserRequest):
+    return user_service.register_user(data.first_name, data.last_name, data.email, data.phone)
