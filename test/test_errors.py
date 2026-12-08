@@ -13,24 +13,24 @@ def test_app_error_returns_400():
     response = handle_app_error(None, AppError("Невірні дані"))
 
     assert response.status_code == 400
-    assert json.loads(bytes(response.body)) == {"detail": "Невірні дані"}
+    assert json.loads(response.body) == {"detail": "Невірні дані"}
 
 
 def test_not_found_error_returns_404():
     response = handle_app_error(None, NotFoundError("Користувача не знайдено"))
 
     assert response.status_code == 404
-    assert json.loads(bytes(response.body)) == {"detail": "Користувача не знайдено"}
+    assert json.loads(response.body) == {"detail": "Користувача не знайдено"}
 
 
 def test_conflict_error_returns_409():
     response = handle_app_error(None, ConflictError("Самокат уже в поїздці"))
 
     assert response.status_code == 409
-    assert json.loads(bytes(response.body)) == {"detail": "Самокат уже в поїздці"}
+    assert json.loads(response.body) == {"detail": "Самокат уже в поїздці"}
 
 
-def test_integrity_error_returns_409_with_constraint_name():
+def test_integrity_error_returns_409():
     with pytest.raises(IntegrityError) as error, engine.begin() as conn:
         conn.execute(
             text(
@@ -42,6 +42,6 @@ def test_integrity_error_returns_409_with_constraint_name():
     response = handle_integrity_error(None, error.value)
 
     assert response.status_code == 409
-    assert (
-        json.loads(bytes(response.body))["constraint"] == "parking_zones_capacity_check"
-    )
+    assert json.loads(response.body) == {
+        "detail": "Дані суперечать обмеженням бази даних"
+    }
