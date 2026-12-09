@@ -55,3 +55,15 @@ def delete_user(user_id):
             raise ConflictError("У користувача є активна поїздка")
 
         user_repository.soft_delete(conn, user_id)
+
+
+def search_users(search, limit, offset):
+    with engine.connect() as conn:
+        rows = user_repository.search_users(conn, f"%{search}%", limit, offset)
+    return [dict(row) for row in rows]
+
+
+def find_payments(user_id, date_from, date_to, limit, offset):
+    with engine.connect() as conn:
+        rows = user_repository.find_payments(conn, user_id, date_from, date_to, limit, offset)
+    return [dict(row) for row in rows]

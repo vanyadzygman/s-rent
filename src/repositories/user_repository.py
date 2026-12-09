@@ -66,3 +66,42 @@ def soft_delete(conn, user_id):
         .values(deleted_at=func.now(), updated_at=func.now())
     )
     conn.execute(query)
+
+
+def search_users(conn, search, limit, offset):
+    query = (
+        select(
+            users.c.user_id,
+            users.c.first_name,
+            users.c.last_name,
+            users.c.email,
+            users.c.phone,
+        )
+        .where(users.c.deleted_at.is_(None), users.c.last_name.ilike(search))
+        .order_by(users.c.last_name, users.c.first_name)
+        .limit(limit)
+        .offset(offset)
+    )
+    return conn.execute(query).mappings().all()
+
+
+def find_payments(conn, user_id, date_from, date_to, limit, offset):
+    query = (
+        select(
+            payments.c.payment_id,
+            payments.c.payment_type,
+            payments.c.amount,
+            payments.c.rental_id,
+            payments.c.created_at,
+        )
+        .join(wallets, wallets.c.wallet_id == payments.c.wallet_id)
+        .where(
+            wallets.c.user_id == user_id,
+            payments.c.created_at >= date_from,
+            payments.c.created_at < date_to,
+        )
+        .order_by(payments.c.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return conn.execute(query).mappings().all()

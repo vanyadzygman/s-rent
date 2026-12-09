@@ -1,6 +1,7 @@
+from datetime import datetime
 from decimal import Decimal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from src.services import user_service
@@ -32,3 +33,23 @@ def top_up_wallet(user_id: int, data: TopUpRequest):
 @router.delete("/{user_id}", status_code=204)
 def delete_user(user_id: int):
     user_service.delete_user(user_id)
+
+
+@router.get("")
+def search_users(
+    search: str,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    return user_service.search_users(search, limit, offset)
+
+
+@router.get("/{user_id}/payments")
+def find_payments(
+    user_id: int,
+    date_from: datetime,
+    date_to: datetime,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    return user_service.find_payments(user_id, date_from, date_to, limit, offset)
