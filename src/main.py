@@ -2,12 +2,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from src.api import health, users
+from src.api import health, users, zones
 from src.errors import AppError
 
 app = FastAPI(title="S-Rent")
 app.include_router(health.router)
 app.include_router(users.router)
+app.include_router(zones.router)
 
 
 @app.exception_handler(AppError)
