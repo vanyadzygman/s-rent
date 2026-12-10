@@ -1,16 +1,4 @@
-from sqlalchemy import text
-
-from src.db import engine
-
-
-def execute(sql):
-    with engine.begin() as conn:
-        conn.execute(text(sql))
-
-
-def scalar(sql):
-    with engine.connect() as conn:
-        return conn.execute(text(sql)).scalar_one()
+from helpers import execute, scalar
 
 
 def create_user_with_history():

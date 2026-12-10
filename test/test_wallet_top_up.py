@@ -2,21 +2,11 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import text
 
-from src.db import engine
 from src.repositories import user_repository
 from src.services import user_service
 
-
-def execute(sql):
-    with engine.begin() as conn:
-        conn.execute(text(sql))
-
-
-def scalar(sql):
-    with engine.connect() as conn:
-        return conn.execute(text(sql)).scalar_one()
+from helpers import execute, scalar
 
 
 def create_user():

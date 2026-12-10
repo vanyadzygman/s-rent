@@ -1,11 +1,4 @@
-from sqlalchemy import text
-
-from src.db import engine
-
-
-def execute(sql):
-    with engine.begin() as conn:
-        conn.execute(text(sql))
+from helpers import execute
 
 
 def create_rides():

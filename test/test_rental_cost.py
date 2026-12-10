@@ -9,27 +9,21 @@ PRICE_PER_MINUTE = Decimal("4.50")
 
 
 def test_cost_for_exact_minutes():
-    minutes, cost = calculate_cost(
-        START, START + timedelta(minutes=10), UNLOCK_FEE, PRICE_PER_MINUTE
-    )
+    minutes, cost = calculate_cost(START, START + timedelta(minutes=10), UNLOCK_FEE, PRICE_PER_MINUTE)
 
     assert minutes == 10
     assert cost == Decimal("60.00")
 
 
 def test_started_minute_is_paid_in_full():
-    minutes, cost = calculate_cost(
-        START, START + timedelta(minutes=10, seconds=1), UNLOCK_FEE, PRICE_PER_MINUTE
-    )
+    minutes, cost = calculate_cost(START, START + timedelta(minutes=10, seconds=1), UNLOCK_FEE, PRICE_PER_MINUTE)
 
     assert minutes == 11
     assert cost == Decimal("64.50")
 
 
 def test_very_short_ride_costs_one_minute():
-    minutes, cost = calculate_cost(
-        START, START + timedelta(seconds=5), UNLOCK_FEE, PRICE_PER_MINUTE
-    )
+    minutes, cost = calculate_cost(START, START + timedelta(seconds=5), UNLOCK_FEE, PRICE_PER_MINUTE)
 
     assert minutes == 1
     assert cost == Decimal("19.50")

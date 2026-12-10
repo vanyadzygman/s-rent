@@ -35,11 +35,7 @@ def test_database():
 @pytest.fixture(autouse=True)
 def clean_tables():
     with engine.begin() as conn:
-        conn.execute(
-            text(
-                "truncate users, wallets, tariffs, parking_zones, scooters, rentals, payments restart identity cascade"
-            )
-        )
+        conn.execute(text("truncate users, wallets, tariffs, parking_zones, scooters, rentals, payments restart identity cascade"))
 
 
 @pytest.fixture
