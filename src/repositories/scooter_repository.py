@@ -59,3 +59,29 @@ def has_rentals(conn, scooter_id):
 def delete_scooter(conn, scooter_id):
     query = delete(scooters).where(scooters.c.scooter_id == scooter_id)
     conn.execute(query)
+
+
+def find_available(conn, parking_zone_id, limit, offset):
+    query = (
+        select(
+            scooters.c.scooter_id,
+            scooters.c.serial_number,
+            scooters.c.battery_level,
+            parking_zones.c.address,
+        )
+        .join(
+            parking_zones,
+            parking_zones.c.parking_zone_id == scooters.c.parking_zone_id,
+        )
+        .where(
+            scooters.c.parking_zone_id == parking_zone_id,
+            scooters.c.scooter_status == "available",
+        )
+        .order_by(
+            scooters.c.battery_level.desc(),
+            scooters.c.scooter_id,
+        )
+        .limit(limit)
+        .offset(offset)
+    )
+    return conn.execute(query).mappings().all()
