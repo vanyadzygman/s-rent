@@ -13,19 +13,13 @@ S-Rent - backend-сервіс оренди електросамокатів. К�
     <a href="https://t.me/saaayq"><img src="https://img.shields.io/badge/Юхимчук_К._С.-ІМ--51-0088cc?style=for-the-badge&logo=telegram&logoColor=white" alt="Юхимчук К. С."/></a>
   </p>
 
-## Технологічний стек
+## Технології
 
-| Компонент | Технологія | Версія |
-  |:---|:---|:---:|
-  | Мова | Python | 3.14 |
-  | Фреймворк API | FastAPI | 0.165.0 |
-  | ASGI-сервер | Uvicorn | 0.54.0 |
-  | СУБД | PostgreSQL | 18.7 |
-  | SQL builder | SQLAlchemy (Core) | 2.0.58 |
-  | Драйвер БД | psycopg 3 | 3.3.9 |
-  | Тестування | pytest | 9.2.0 |
-  | Інфраструктура | Docker, Docker Compose | - |
-  | Тестовий HTTP-клієнт | httpx2 | 2.18.0 |
+  - Python 3.14, FastAPI
+  - PostgreSQL
+  - SQLAlchemy (Core)
+  - pytest
+  - Docker, Docker Compose
 
 ## Налаштування
 
@@ -39,26 +33,17 @@ S-Rent - backend-сервіс оренди електросамокатів. К�
   ```bash
   cp .env.example .env
   ```
-  Значення з `.env.example` підходять для локального запуску. Файл `.env` не потрапляє в git.
 
   **3. Запустіть сервіси**
   ```bash
-  docker compose up -d
+  docker compose up -d --build
   ```
-  Під час першого запуску PostgreSQL створює базу даних і виконує SQL-файли з `migrations/` в алфавітному порядку: схема, індекси, тестові дані.
 
   **4. Перевірте стан**
   ```bash
   docker compose ps
   ```
-  Сервіс `db` має бути в статусі `healthy`.
-
-  > [!NOTE]
-  > Міграції виконуються лише під час першого запуску, коли сховище даних (volume) порожнє. Щоб перестворити базу даних з нуля, наприклад після змін у `migrations/`:
-  > ```bash
-  > docker compose down -v
-  > docker compose up -d
-  > ```
+  Сервіс `db` має бути в статусі `healthy`, а `app` — запущений.
 
 ### Підключення до бази даних
 
@@ -68,22 +53,19 @@ S-Rent - backend-сервіс оренди електросамокатів. К�
     ```
   - **GUI-клієнт** (pgAdmin, DBeaver, DataGrip): хост `localhost`, порт `5432`, назва БД, користувач і пароль — з файлу `.env`.
 
-## Тестові дані
-
-  Файл `migrations/003_seed.sql` заповнює базу даних демонстраційними даними:
-
-  | Таблиця | Записів | Що на них можна показати |
-  |:---|:---:|:---|
-  | `tariffs` | 3 | один тариф неактивний: ціни не редагуються, а замінюються новим тарифом |
-  | `parking_zones` | 4 | зона «Поштова площа, 2» заповнена (2 з 2) |
-  | `users`, `wallets` | 10 | користувач №8 видалений м'яко; №9 і №10 не мають історії |
-  | `scooters` | 12 | 8 вільних, 2 у поїздці, 1 на ремонті, 1 списаний (без поїздок) |
-  | `rentals` | 32 | поїздки з вересня по грудень 2026, кількість зростає щомісяця; 2 поїздки активні |
-  | `payments` | 47 | поповнення й списання; баланс кожного гаманця дорівнює сумі його платежів |
-
 ## Запуск додатку
 
-  _Розділ буде додано разом із каркасом backend._
+  Після `docker compose up -d --build` додаток доступний за адресою:
+
+  - **Swagger (усі ендпоінти):** http://localhost:8000/docs
+  - **Перевірка роботи:** http://localhost:8000/health
+
+  У Swagger кожен ендпоінт можна викликати з браузера: розгорнути його → **Try it out** → заповнити поля → **Execute**.
+
+  Зупинити сервіси:
+  ```bash
+  docker compose down
+  ```
 
 ## Запуск тестів
 
@@ -104,25 +86,180 @@ S-Rent - backend-сервіс оренди електросамокатів. К�
 
   ```
   s-rent/
-  ├── docker-compose.yml        # сервіси Docker
+  ├── docker-compose.yml        # сервіси Docker: db і app
+  ├── Dockerfile                # збирання образу додатку
+  ├── requirements.txt          # Python-бібліотеки
   ├── .env.example              # шаблон змінних середовища
   ├── migrations/               # SQL, який PostgreSQL виконує під час першого запуску
   │   ├── 001_init_schema.sql   # типи, таблиці, ключі та обмеження
   │   ├── 002_indexes.sql       # індекси
-  │   └── 003_seed.sql          # тестові дані
+  │   └── 003_seed.sql          # демо-дані
+  ├── src/                      # код backend
+  │   ├── main.py               # FastAPI-додаток, роутери, обробка помилок
+  │   ├── db.py                 # підключення до БД
+  │   ├── errors.py             # помилки застосунку (400, 404, 409)
+  │   ├── tables.py             # опис таблиць для SQL builder
+  │   ├── api/                  # ендпоінти
+  │   ├── services/             # бізнес-логіка й транзакції
+  │   └── repositories/         # SQL-запити
+  ├── test/                     # інтеграційні й модульні тести
   ├── docs/
   │   ├── schema.md             # опис схеми БД і рішень щодо дизайну
+  │   ├── queries.md            # прості й аналітичні запити
+  │   ├── CONTRIBUTIONS.md      # внески учасників
   │   └── er-diagram.png        # ER-діаграма
-  ├── src/                      # код backend
-  ├── test/                     # тести
-  └── .vscode/settings.json     # вимикає автоформатування SQL у VS Code
+  └── .vscode/settings.json     # налаштування VS Code для проєкту
   ```
 
 ## Документація
 
-  - [Схема бази даних](docs/schema.md): сутності, зв'язки, обмеження, індекси, бізнес-правила й рішення щодо дизайну
+  - [Схема бази даних](docs/schema.md): таблиці, зв'язки, обмеження, індекси й рішення щодо дизайну
   - [ER-діаграма](docs/er-diagram.png)
+  - [Запити](docs/queries.md): прості й аналітичні SQL-запити
+  - [Внески команди](docs/CONTRIBUTIONS.md)
 
 ## Приклади API
 
-  _Розділ буде додано разом зі сценаріями роботи з даними._
+  | Метод | Адреса | Що робить |
+  |:---|:---|:---|
+  | `POST` | `/users` | реєстрація користувача з гаманцем |
+  | `POST` | `/users/{user_id}/top-up` | поповнення гаманця |
+  | `DELETE` | `/users/{user_id}` | м'яке видалення користувача |
+  | `GET` | `/users?search=...` | пошук користувачів за прізвищем |
+  | `GET` | `/users/{user_id}/payments` | платежі користувача за період |
+  | `GET` | `/zones/revenue` | дохід паркувальних зон за місяцями |
+  | `POST` | `/rentals` | початок поїздки |
+  | `POST` | `/rentals/{rental_id}/finish` | завершення поїздки й оплата |
+  | `GET` | `/rentals` | історія поїздок користувача за період |
+  | `GET` | `/rentals/rating` | рейтинг користувачів за кількістю поїздок |
+  | `GET` | `/scooters/available` | вільні самокати в зоні |
+  | `DELETE` | `/scooters/{scooter_id}` | видалення самоката без історії |
+  | `GET` | `/health` | перевірка роботи додатку |
+
+  Приклади нижче отримано на демо-даних.
+
+  <details>
+  <summary><b>Реєстрація користувача</b> — <code>POST /users</code></summary>
+
+  Запит:
+  ```json
+  {
+    "first_name": "Тарас",
+    "last_name": "Демченко",
+    "email": "taras.demchenko@example.com",
+    "phone": "+380501110011"
+  }
+  ```
+  Відповідь `201`:
+  ```json
+  {
+    "user": {
+      "user_id": 11,
+      "first_name": "Тарас",
+      "last_name": "Демченко",
+      "email": "taras.demchenko@example.com",
+      "phone": "+380501110011",
+      "created_at": "2026-12-10T01:40:01.614841+00:00",
+      "updated_at": "2026-12-10T01:40:01.614841+00:00",
+      "deleted_at": null
+    },
+    "wallet": {
+      "wallet_id": 11,
+      "user_id": 11,
+      "balance": 0.0
+    }
+  }
+  ```
+  </details>
+
+  <details>
+  <summary><b>Поповнення гаманця</b> — <code>POST /users/11/top-up</code></summary>
+
+  Запит:
+  ```json
+  {"amount": 200}
+  ```
+  Відповідь `200`:
+  ```json
+  {
+    "balance": 200.0,
+    "payment": {
+      "payment_id": 48,
+      "wallet_id": 11,
+      "rental_id": null,
+      "payment_type": "top_up",
+      "amount": 200.0,
+      "created_at": "2026-12-10T01:40:01.642088+00:00"
+    }
+  }
+  ```
+  </details>
+
+  <details>
+  <summary><b>Початок поїздки</b> — <code>POST /rentals</code></summary>
+
+  Запит:
+  ```json
+  {"user_id": 11, "scooter_id": 1, "tariff_id": 2}
+  ```
+  Відповідь `201`:
+  ```json
+  {
+    "rental_id": 33,
+    "user_id": 11,
+    "scooter_id": 1,
+    "tariff_id": 2,
+    "start_zone_id": 1,
+    "end_zone_id": null,
+    "start_time": "2026-12-10T01:40:01.649431+00:00",
+    "end_time": null
+  }
+  ```
+  Якщо на балансі не вистачає коштів, відповідь `409`:
+  ```json
+  {"detail": "Недостатньо коштів для початку поїздки"}
+  ```
+  </details>
+
+  <details>
+  <summary><b>Завершення поїздки</b> — <code>POST /rentals/33/finish</code></summary>
+
+  Запит:
+  ```json
+  {"end_zone_id": 2}
+  ```
+  Відповідь `200`:
+  ```json
+  {
+    "rental": {
+      "rental_id": 33,
+      "user_id": 11,
+      "scooter_id": 1,
+      "tariff_id": 2,
+      "start_zone_id": 1,
+      "end_zone_id": 2,
+      "start_time": "2026-12-10T01:40:01.649431+00:00",
+      "end_time": "2026-12-10T01:40:01.668755+00:00"
+    },
+    "minutes": 1,
+    "cost": 19.5,
+    "balance": 180.5
+  }
+  ```
+  Якщо зона завершення заповнена (`"end_zone_id": 4`), відповідь `409`:
+  ```json
+  {"detail": "Паркувальна зона заповнена"}
+  ```
+  </details>
+
+  <details>
+  <summary><b>Дохід паркувальних зон</b> — <code>GET /zones/revenue?min_revenue=700</code></summary>
+
+  Відповідь `200`:
+  ```json
+  [
+    {"address": "вул. Хрещатик, 22", "month": "2026-10", "rides": 4, "revenue": 738.0},
+    {"address": "вул. Хрещатик, 22", "month": "2026-11", "rides": 6, "revenue": 971.0}
+  ]
+  ```
+  </details>
