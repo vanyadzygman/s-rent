@@ -15,7 +15,7 @@ app.include_router(scooters.router)
 
 @app.exception_handler(AppError)
 def handle_app_error(request: Request, error: AppError):
-    return JSONResponse(status_code=error.status_code, content={"detail": error.message})
+    return JSONResponse(status_code=error.status_code, content={"detail": str(error)})
 
 
 @app.exception_handler(IntegrityError)
