@@ -16,10 +16,5 @@ def delete_scooter(scooter_id):
 
 def find_available(parking_zone_id, limit, offset):
     with engine.connect() as conn:
-        rows = scooter_repository.find_available(
-            conn,
-            parking_zone_id,
-            limit,
-            offset,
-        )
+        rows = scooter_repository.find_available(conn, parking_zone_id, limit, offset)
     return [dict(row) for row in rows]

@@ -20,22 +20,12 @@ class FinishRentalRequest(BaseModel):
 
 @router.post("", status_code=201)
 def start_rental(data: StartRentalRequest):
-    return rental_service.start_rental(
-        data.user_id,
-        data.scooter_id,
-        data.tariff_id,
-    )
+    return rental_service.start_rental(data.user_id, data.scooter_id, data.tariff_id)
 
 
 @router.post("/{rental_id}/finish")
-def finish_rental(
-    rental_id: int,
-    data: FinishRentalRequest,
-):
-    return rental_service.finish_rental(
-        rental_id,
-        data.end_zone_id,
-    )
+def finish_rental(rental_id: int, data: FinishRentalRequest):
+    return rental_service.finish_rental(rental_id, data.end_zone_id)
 
 
 @router.get("")
@@ -46,13 +36,7 @@ def find_user_rentals(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
-    return rental_service.find_user_rentals(
-        user_id,
-        date_from,
-        date_to,
-        limit,
-        offset,
-    )
+    return rental_service.find_user_rentals(user_id, date_from, date_to, limit, offset)
 
 
 @router.get("/rating")

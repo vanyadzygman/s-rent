@@ -2,7 +2,7 @@ import math
 
 from src.db import engine
 from src.errors import ConflictError, NotFoundError
-from src.repositories import rental_repository, scooter_repository
+from src.repositories import rental_repository, scooter_repository, user_repository
 
 
 def calculate_cost(start_time, end_time, unlock_fee, price_per_minute):
@@ -12,7 +12,7 @@ def calculate_cost(start_time, end_time, unlock_fee, price_per_minute):
 
 def start_rental(user_id, scooter_id, tariff_id):
     with engine.begin() as conn:
-        user = rental_repository.get_user(conn, user_id)
+        user = user_repository.get_user(conn, user_id)
         if user is None:
             raise NotFoundError("Користувача не знайдено")
         if user["deleted_at"] is not None:
@@ -30,20 +30,14 @@ def start_rental(user_id, scooter_id, tariff_id):
         if scooter["scooter_status"] != "available":
             raise ConflictError("Самокат недоступний")
 
-        if rental_repository.has_active_rental(conn, user_id):
+        if user_repository.has_active_rental(conn, user_id):
             raise ConflictError("У користувача вже є активна поїздка")
 
-        wallet = rental_repository.get_wallet_for_update(conn, user_id)
+        wallet = user_repository.get_wallet_for_update(conn, user_id)
         if wallet["balance"] < tariff["unlock_fee"]:
             raise ConflictError("Недостатньо коштів для початку поїздки")
 
-        rental = rental_repository.create_rental(
-            conn,
-            user_id,
-            scooter_id,
-            tariff_id,
-            scooter["parking_zone_id"],
-        )
+        rental = rental_repository.create_rental(conn, user_id, scooter_id, tariff_id, scooter["parking_zone_id"])
         scooter_repository.set_rented(conn, scooter_id)
 
     return dict(rental)
@@ -63,52 +57,23 @@ def finish_rental(rental_id, end_zone_id):
         if scooter_repository.count_in_zone(conn, end_zone_id) >= zone["capacity"]:
             raise ConflictError("Паркувальна зона заповнена")
 
-        finished = rental_repository.finish_rental(
-            conn,
-            rental_id,
-            end_zone_id,
-        )
+        finished = rental_repository.finish_rental(conn, rental_id, end_zone_id)
         tariff = rental_repository.get_tariff(conn, rental["tariff_id"])
         minutes, cost = calculate_cost(
-            finished["start_time"],
-            finished["end_time"],
-            tariff["unlock_fee"],
-            tariff["price_per_minute"],
+            finished["start_time"], finished["end_time"], tariff["unlock_fee"], tariff["price_per_minute"]
         )
 
-        wallet = rental_repository.get_wallet_for_update(
-            conn,
-            rental["user_id"],
-        )
-        balance = rental_repository.charge_wallet(
-            conn,
-            wallet["wallet_id"],
-            rental_id,
-            cost,
-        )
-        scooter_repository.set_available(
-            conn,
-            rental["scooter_id"],
-            end_zone_id,
-        )
+        wallet = user_repository.get_wallet_for_update(conn, rental["user_id"])
+        balance = user_repository.add_to_balance(conn, wallet["wallet_id"], -cost)
+        rental_repository.create_charge(conn, wallet["wallet_id"], rental_id, cost)
+        scooter_repository.set_available(conn, rental["scooter_id"], end_zone_id)
 
-    result = dict(finished)
-    result["minutes"] = minutes
-    result["cost"] = cost
-    result["balance"] = balance
-    return result
+    return {"rental": dict(finished), "minutes": minutes, "cost": cost, "balance": balance}
 
 
 def find_user_rentals(user_id, date_from, date_to, limit, offset):
     with engine.connect() as conn:
-        rows = rental_repository.find_user_rentals(
-            conn,
-            user_id,
-            date_from,
-            date_to,
-            limit,
-            offset,
-        )
+        rows = rental_repository.find_user_rentals(conn, user_id, date_from, date_to, limit, offset)
     return [dict(row) for row in rows]
 
 
