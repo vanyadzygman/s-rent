@@ -76,7 +76,7 @@ S-Rent - backend-сервіс оренди електросамокатів. К�
 
   **Окремий файл тестів**
   ```bash
-  docker compose exec app python -m pytest test/test_health.py
+  docker compose exec app python -m pytest test/system/test_health.py
   ```
 
   > [!NOTE]
@@ -102,7 +102,10 @@ S-Rent - backend-сервіс оренди електросамокатів. К�
   │   ├── api/                  # ендпоінти
   │   ├── services/             # бізнес-логіка й транзакції
   │   └── repositories/         # SQL-запити
-  ├── test/                     # інтеграційні й модульні тести
+  ├── test/                     # тести
+  │   ├── integration/          # сценарії та запити з базою даних
+  │   ├── unit/                 # модульні тести окремих функцій
+  │   └── system/               # службові: тестова база, помилки, /health
   ├── docs/
   │   ├── schema.md             # опис схеми БД і рішень щодо дизайну
   │   ├── queries.md            # прості й аналітичні запити
